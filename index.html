@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Shubh Sudan | Forward Deployed AI/ML Engineer</title>
+    <title>Shubh Sudan | Applied AI Engineer</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/@studio-freight/lenis@1.0.34/dist/lenis.min.js"></script>
     
@@ -76,6 +76,12 @@
             gap: 2.5rem;
         }
         
+        /* Experience details retain the timeline style without squeezing the text. */
+        .manifest-row-detail { gap: 2rem; }
+        .manifest-row-detail .manifest-time, .manifest-row-detail .manifest-tag { flex-shrink: 0; }
+        .manifest-row-detail .manifest-role { flex: 1; min-width: 0; }
+        .manifest-detail { color: var(--secondary-text); font-size: 0.9rem; line-height: 1.6; max-width: 760px; margin-top: 0.6rem; }
+
         /* Phone-first layout: desktop rules above remain unchanged. */
         @media (max-width: 900px) {
             :root {
@@ -184,6 +190,8 @@
             }
             .manifest-time { grid-area: time; width: auto; font-size: 0.78rem; line-height: 1.5; }
             .manifest-role { grid-area: role; min-width: 0; }
+            .manifest-row-detail { gap: 0.65rem 0.5rem; }
+            .manifest-detail { font-size: 0.86rem; line-height: 1.6; }
             .manifest-role h3 { font-size: 1.12rem; line-height: 1.25; }
             .manifest-org { display: block; margin-top: 0.25rem; font-size: 0.85rem; }
             .manifest-tag { grid-area: tag; justify-self: end; line-height: 1.4; font-size: 0.65rem; }
@@ -333,7 +341,7 @@
      <nav class="command-nav">
         <div class="brand-block">
             <div class="brand-main">SHUBH SUDAN</div>
-            <div class="brand-sub">Forward Deployed AI/ML Engineer</div>
+            <div class="brand-sub">Applied AI Engineer</div>
         </div>
         
         <div class="nav-controls">
@@ -442,6 +450,25 @@
             <h2 class="label">LIFE JOURNEY</h2>
            
             <div class="manifest-container">
+                <div class="manifest-row manifest-row-detail">
+                    <div class="manifest-time">SEP 2026 — PRES</div>
+                    <div class="manifest-role">
+                        <h3>AI and Software Engineer</h3>
+                        <span class="manifest-org">RIT–Paychex Academic Research Project</span>
+                        <p class="manifest-detail">Six-person academic research team studying multi-agent Thought Communication. Reconstructed proofs of three identifiability theorems using Jacobian sparsity, support subspaces and permutation arguments; formulated a research hypothesis for software requirements analysis.</p>
+                    </div>
+                    <div class="manifest-tag">RESEARCH</div>
+                </div>
+
+                <div class="manifest-row">
+                    <div class="manifest-time">SEP 2026 — PRES</div>
+                    <div class="manifest-role">
+                        <h3>Graduate Course Assistant</h3>
+                        <span class="manifest-org">RIT Department of Philosophy</span>
+                    </div>
+                    <div class="manifest-tag">ACADEMIC</div>
+                </div>
+
                 <div class="manifest-row">
                     <div class="manifest-time">2026 - PRES</div>
                     <div class="manifest-role">
@@ -527,7 +554,7 @@
                 </div>
                 <div style="flex: 1; min-width: 300px;">
                     <h2 style="font-size: 3rem; letter-spacing: -1px; margin-bottom: 0.5rem;">Shubh Sudan</h2>
-                    <p style="font-family: monospace; color: var(--accent); margin-bottom: 1.5rem; font-size: 1.1rem;">AI/ML Engineer | Automotive Enthusiast | Creative And Honest Individual</p>
+                    <p style="font-family: monospace; color: var(--accent); margin-bottom: 1.5rem; font-size: 1.1rem;">Applied AI Engineer | Automotive Enthusiast | Creative And Honest Individual</p>
                     <p style="color: var(--secondary-text); font-size: 1.2rem; line-height: 1.7; max-width: 1000px;">I am a 24-year-old graduate student at RIT, with over 5 years of Academic experience in AI/ML systems.
                         I am an individual who is fascinated by the intersection of AI and Finance.
                         I am someone who is driven by a strong moral compass and an intense passion for cars and bikes—they aren't just metal to me; they are an emotion.
