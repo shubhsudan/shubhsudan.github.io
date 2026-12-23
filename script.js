@@ -23,24 +23,27 @@ const projectData = {
                 <div class="split-text">
                     <h3>01. The Research Question</h3>
                     <p>"Could a Generative Adversarial Network (GAN) bridge the gap in quality and variety of medical images to yield superior classification results?"</p>
-                    <p style="margin-top: 1rem;">Gathering large amounts of patient data, especially MRI images, is notoriously difficult. The goal of this project was to propose an optimized baseline model and a new image augmentation technique that could serve as a generalizable "Gold Standard" in the medical field.</p>
+                    <p style="margin-top: 1rem;">Gathering large amounts of patient data, especially MRI images, is notoriously difficult. The goal was to study whether synthetic image augmentation and training optimization could help CNN classification of glioma, meningioma and pituitary tumor images.</p>
                     <br>
                     
                     <h3>02. Methodology & Key Observations</h3>
-                    <p>Engineered a Wasserstein GAN (WGAN) to synthesize high-fidelity medical images. I found that while the methodology used to augment these images is critical, no single dataset or model is perfect; utilizing SOTA techniques in hyper-parameter tuning is essential.</p>
+                    <p>Implemented a Wasserstein GAN (WGAN) to generate synthetic medical images and evaluated CNN classifiers. Optimized baseline training using Adam, class weighting and learning-rate scheduling.</p>
                     <ul style="margin-top: 1rem; margin-left: 1.5rem; color: var(--secondary-text); font-size: 0.95rem;">
-                        <li style="margin-bottom: 0.5rem;">GANs demonstrate an exemplary ability to curate and generate a wide variety of images.</li>
-                        <li>The WGAN implementation provides the capability to curate an unlimited number of new image types (as demonstrated in Figure 3 of the poster).</li>
+                        <li style="margin-bottom: 0.5rem;">Evaluated a reproduced baseline and an optimized training configuration.</li>
+                        <li>Fine-tuned both configurations with WGAN-generated images and evaluated them separately.</li>
                     </ul>
                     <br>
 
                     <h3>03. Results</h3>
                     <div class="tech-stack-box">
-                        1. Baseline model w/ original augmentation: 27% <br>
-                        2. Baseline model w/ WGAN augmentation: 65% <br>
-                        3. Optimized model w/ WGAN augmentation: 75% <br>
-                        4. Peak Optimized model w/ original augmentation: 80%
+                        Baseline (classical augmentation): 27.54% <br>
+                        Optimized baseline (classical augmentation): 80.43% <br>
+                        WGAN-augmented baseline: 62.90% <br>
+                        WGAN-augmented optimized model: 75.00%
                     </div>
+
+                    <p style="margin-top: 1rem;">These are the recorded evaluation accuracies. The WGAN experiments used a different train/test split, so comparisons across the two sets of runs do not establish an isolated effect of WGAN augmentation.</p>
+                    <a href="https://github.com/shubhsudan/Tumor-Image-Augmentation-And-Classification-Using-Deep-Learning-And-GAN/blob/main/AI_TERM_PROJECT.ipynb" target="_blank" rel="noopener noreferrer" class="action-btn">VIEW EXPERIMENT NOTEBOOK</a>
 
                     <h3>04. Project Presentation</h3>
                     <p>A comprehensive presentation detailing the architecture and findings of this project.</p>
@@ -51,7 +54,8 @@ const projectData = {
                 </div>
 
                 <div class="split-visual" style="width: 100%;">
-                    <img src="wgan-poster.png" alt="Research Poster" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+                    <img src="wgan-poster.png" alt="Original research presentation poster" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+                    <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--secondary-text);">Original presentation poster. Refer to the notebook and results above for the recorded evaluation figures.</p>
                 </div>
 
             </div>
