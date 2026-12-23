@@ -54,7 +54,7 @@ const projectData = {
                 </div>
 
                 <div class="split-visual" style="width: 100%;">
-                    <img src="wgan-poster.png" alt="Original research presentation poster" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+                    <img loading="lazy" decoding="async" src="wgan-poster.png" alt="Original research presentation poster" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
                     <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--secondary-text);">Original presentation poster. Refer to the notebook and results above for the recorded evaluation figures.</p>
                 </div>
 
@@ -91,7 +91,7 @@ const projectData = {
                 </div>
 
                 <div class="split-visual" style="width: 100%;">
-                    <img src="flowchart_psychology.png" alt="Project Architecture Workflow" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+                    <img loading="lazy" decoding="async" src="flowchart_psychology.png" alt="Project Architecture Workflow" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
                 </div>
 
             </div>
@@ -206,7 +206,7 @@ const projectData = {
                     </div>
                 </div>
                 <div class="split-visual" style="width: 100%;">
-                    <img src="blissiq.png" alt="BlissIQ Dashboard Interface" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+                    <img loading="lazy" decoding="async" src="blissiq.png" alt="BlissIQ Dashboard Interface" style="width: 100%; max-width: 850px; height: auto; display: block; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
                 </div>
                 
                 <a href="https://blissiq.in" target="_blank" class="action-btn">
@@ -221,14 +221,30 @@ const projectData = {
 let activeClone = null;
 let activeOriginal = null;
 let overlay = null;
+let activeDialog = null;
+let previousFocus = null;
+let closing = false;
+let waitingForHistory = false;
+let scrollPosition = 0;
+let lockedWithPosition = false;
+const phone = window.matchMedia('(max-width: 900px)');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-// This ensures the JS waits for the <body> to exist before building the overlay
+function useNativeMotion() {
+    return phone.matches || reduceMotion.matches;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     overlay = document.createElement('div');
     overlay.className = 'overlay-backdrop';
     document.body.appendChild(overlay);
+    if (history.state?.portfolioDialog) {
+        const { portfolioDialog, ...rest } = history.state;
+        history.replaceState(rest, '');
+    }
 
-    if (typeof Lenis !== 'undefined') {
+    // Native touch scrolling is more reliable and efficient on phones.
+    if (typeof Lenis !== 'undefined' && !useNativeMotion() && !window.matchMedia('(pointer: coarse)').matches) {
         const lenis = new Lenis({
             duration: 1.2,
             easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -244,39 +260,94 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// --- 4. FLIP ANIMATION & DYNAMIC COLORS ---
-window.expandProject = function(id) {
-    const data = projectData[id];
-    if (!data || !overlay) return;
-
-    const cards = document.querySelectorAll('.project-card');
-    let originalCard = null;
-    cards.forEach(card => {
-        if(card.getAttribute('onclick') && card.getAttribute('onclick').includes(id)) {
-            originalCard = card;
-        }
-    });
-    
-    if(!originalCard) return;
-    activeOriginal = originalCard;
-
+function lockBackground() {
+    previousFocus = document.activeElement;
+    scrollPosition = window.scrollY;
+    lockedWithPosition = phone.matches;
+    if (lockedWithPosition) {
+        // Preserve the precise underlying scroll position on mobile Safari.
+        document.body.style.position = 'fixed';
+        document.body.style.top = -scrollPosition + 'px';
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+    }
     document.body.style.overflow = 'hidden';
+    document.querySelectorAll('body > nav, body > main, body > footer').forEach(el => el.inert = true);
+    window.lenis?.stop();
+}
 
+function unlockBackground() {
+    document.body.style.overflow = '';
+    if (lockedWithPosition) {
+        ['position', 'top', 'left', 'right', 'width'].forEach(prop => document.body.style[prop] = '');
+        window.scrollTo(0, scrollPosition);
+        lockedWithPosition = false;
+    }
+    document.querySelectorAll('body > nav, body > main, body > footer').forEach(el => el.inert = false);
+    window.lenis?.start();
+    previousFocus?.focus({ preventScroll: true });
+    previousFocus = null;
+}
+
+function registerDialog(clone, id, label, enteredFromHistory) {
+    clone.setAttribute('role', 'dialog');
+    clone.setAttribute('aria-modal', 'true');
+    clone.setAttribute('aria-label', label);
+    clone.removeAttribute('tabindex');
+    clone.setAttribute('data-lenis-prevent', 'true');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = phone.matches ? '← BACK' : 'CLOSE';
+    closeBtn.className = 'close-btn-float';
+    closeBtn.setAttribute('aria-label', 'Close ' + label + ' and return');
+    closeBtn.onclick = closeProject;
+    clone.prepend(closeBtn);
+
+    activeClone = clone;
+    activeDialog = id;
+    closing = false;
+    waitingForHistory = false;
+    document.body.appendChild(clone);
+    overlay.classList.add('active');
+
+    if (!enteredFromHistory) {
+        try {
+            history.pushState({ ...(history.state || {}), portfolioDialog: id }, '');
+        } catch (err) {
+            // In a restricted WebView, the explicit Close button still works.
+        }
+    }
+    requestAnimationFrame(() => {
+        if (activeClone !== clone) return;
+        clone.classList.add('is-expanded');
+        closeBtn.focus({ preventScroll: true });
+    });
+}
+
+// --- 4. PROJECT DETAIL ---
+window.expandProject = function(id, enteredFromHistory = false) {
+    const data = projectData[id];
+    if (!data || !overlay || activeClone || closing) return;
+    const originalCard = [...document.querySelectorAll('.project-grid .project-card')].find(card =>
+        card.getAttribute('onclick')?.includes("'" + id + "'"));
+    if (!originalCard) return;
+
+    activeOriginal = originalCard;
     const rect = originalCard.getBoundingClientRect();
+    lockBackground();
+
     const clone = originalCard.cloneNode(true);
-    clone.removeAttribute('onclick'); 
+    clone.removeAttribute('onclick');
     clone.classList.add('is-cloned');
-    
-    // THE FIX: Inject the correct color into the expanded window
-    let dynamicColor = 'var(--accent)'; 
+
+    let dynamicColor = 'var(--accent)';
     if (originalCard.querySelector('.gradient-a')) dynamicColor = '#ff00cc';
     else if (originalCard.querySelector('.gradient-b')) dynamicColor = '#00ffcc';
     else if (originalCard.querySelector('.gradient-c')) dynamicColor = '#ff6600';
     else if (originalCard.querySelector('.gradient-d')) dynamicColor = '#00ccff';
-    
     clone.style.setProperty('--card-accent', dynamicColor);
-
-    clone.setAttribute('data-lenis-prevent', 'true');
     clone.style.top = rect.top + 'px';
     clone.style.left = rect.left + 'px';
     clone.style.width = rect.width + 'px';
@@ -285,97 +356,107 @@ window.expandProject = function(id) {
     const contentDiv = document.createElement('div');
     contentDiv.className = 'expanded-content';
     contentDiv.innerHTML = data.body;
-    
-    const closeBtn = document.createElement('button');
-    closeBtn.innerText = "CLOSE";
-    closeBtn.className = 'close-btn-float';
-    closeBtn.onclick = closeProject;
-
-    clone.appendChild(closeBtn);
     clone.appendChild(contentDiv);
 
-    document.body.appendChild(clone);
     originalCard.classList.add('is-invisible');
-    overlay.classList.add('active');
-
-    requestAnimationFrame(() => {
-        clone.classList.add('is-expanded');
-        activeClone = clone;
-    });
+    registerDialog(clone, id, data.title, enteredFromHistory);
 };
 
-window.closeProject = function(e) {
-    if(e) e.stopPropagation();
-    if (!activeClone || !activeOriginal || !overlay) return;
-
-    activeClone.classList.remove('is-expanded');
+function finishClose() {
+    if (!activeClone || closing || !overlay) return;
+    closing = true;
+    waitingForHistory = false;
+    const clone = activeClone;
+    const original = activeOriginal;
+    clone.classList.remove('is-expanded');
     overlay.classList.remove('active');
 
-    const rect = activeOriginal.getBoundingClientRect();
-    activeClone.style.top = rect.top + 'px';
-    activeClone.style.left = rect.left + 'px';
-    activeClone.style.width = rect.width + 'px';
-    activeClone.style.height = rect.height + 'px';
+    if (original && !useNativeMotion()) {
+        const rect = original.getBoundingClientRect();
+        clone.style.top = rect.top + 'px';
+        clone.style.left = rect.left + 'px';
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+    }
+    const cleanup = () => {
+        clone.remove();
+        original?.classList.remove('is-invisible');
+        activeClone = activeOriginal = activeDialog = null;
+        closing = false;
+        unlockBackground();
+        // If Forward was pressed during the desktop closing animation, reopen.
+        const next = history.state?.portfolioDialog;
+        if (next === 'profile') openInteractiveResume(true);
+        else if (next && projectData[next]) expandProject(next, true);
+    };
+    if (useNativeMotion() || !original) cleanup();
+    else setTimeout(cleanup, 500);
+}
 
-    setTimeout(() => {
-        if(activeClone) activeClone.remove();
-        if(activeOriginal && activeOriginal !== document.body) {
-            activeOriginal.classList.remove('is-invisible');
-        }
-        
-        document.body.style.overflow = '';
-        
-        activeClone = null;
-        activeOriginal = null;
-    }, 500); 
+// Closing a sheet and the system/browser Back button are equivalent.
+window.closeProject = function(e) {
+    e?.stopPropagation();
+    if (!activeClone || closing || waitingForHistory) return;
+    if (history.state?.portfolioDialog === activeDialog) {
+        waitingForHistory = true;
+        history.back();
+    } else {
+        finishClose();
+    }
 };
 
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeProject();
+window.addEventListener('popstate', event => {
+    waitingForHistory = false;
+    const id = event.state?.portfolioDialog;
+    if (activeClone) {
+        if (id !== activeDialog) finishClose();
+        return;
+    }
+    if (!closing) {
+        if (id === 'profile') openInteractiveResume(true);
+        else if (id && projectData[id]) expandProject(id, true);
+    }
 });
 
-// --- 5. INTERACTIVE RESUME TRIGGER ---
-window.openInteractiveResume = function() {
-    if (!overlay) return;
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && activeClone) {
+        e.preventDefault();
+        closeProject();
+        return;
+    }
+    if (e.key === 'Tab' && activeClone) {
+        const controls = [...activeClone.querySelectorAll('a[href], button:not([disabled]), iframe, [tabindex="0"]')].filter(el => el.getClientRects().length);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        return;
+    }
+    // Keep project cards usable by keyboard as well as touch.
+    if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest?.('.project-grid .project-card[role="button"]');
+        if (card && !activeClone) { e.preventDefault(); card.click(); }
+    }
+});
 
-    document.body.style.overflow = 'hidden';
+// --- 5. INTERACTIVE PROFILE ---
+window.openInteractiveResume = function(enteredFromHistory = false) {
+    if (!overlay || activeClone || closing) return;
+    lockBackground();
+    activeOriginal = null;
 
     const clone = document.createElement('div');
     clone.className = 'project-card is-cloned';
-    
-    // Force the popup to act like a full-screen window instantly
     clone.style.top = '0px';
     clone.style.left = '0px';
     clone.style.width = '100vw';
     clone.style.height = '100vh';
-    clone.style.transition = 'none'; // Instant pop, no flying animation needed here
-    
-    // Default color for the resume elements
+    clone.style.transition = 'none';
     clone.style.setProperty('--card-accent', 'var(--accent)');
-    clone.setAttribute('data-lenis-prevent', 'true');
 
-    // Create the content wrapper and inject the hidden HTML
     const contentDiv = document.createElement('div');
     contentDiv.className = 'expanded-content';
     contentDiv.innerHTML = document.getElementById('resume-content-source').innerHTML;
-    
-    const closeBtn = document.createElement('button');
-    closeBtn.innerText = "CLOSE";
-    closeBtn.className = 'close-btn-float';
-    closeBtn.onclick = closeProject;
-
-    clone.appendChild(closeBtn);
     clone.appendChild(contentDiv);
-
-    document.body.appendChild(clone);
-    overlay.classList.add('active');
-
-    // Set activeOriginal to document.body so the close function knows it's a special case
-    activeOriginal = document.body; 
-
-    // Slight delay to allow CSS to register the new elements before expanding
-    requestAnimationFrame(() => {
-        clone.classList.add('is-expanded');
-        activeClone = clone;
-    });
+    registerDialog(clone, 'profile', 'Profile', enteredFromHistory);
 };
